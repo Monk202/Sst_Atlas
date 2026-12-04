@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowRight, Bell, BookOpen, Compass, FileText, Search, Youtube } from 'lucide-react';
 import { Chapter } from '../types/sst';
 import { ALL_CHAPTERS, getBookById } from '../data';
+import heroStudyDeskImg from '../assets/images/hero_sst_study_desk_1796378249432.jpg';
 
 interface HeroIntroProps {
   onExploreSST: () => void;
@@ -160,7 +161,7 @@ export const HeroIntro: React.FC<HeroIntroProps> = ({
             <div className="relative w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-100 min-h-[240px] lg:min-h-full">
               {!imgFailed ? (
                 <img
-                  src="/src/assets/images/hero_sst_study_desk_1796378249432.jpg"
+                  src={heroStudyDeskImg}
                   alt="Organized Class 10 Social Science study desk with world atlas and historical timeline notebook"
                   referrerPolicy="no-referrer"
                   onError={() => setImgFailed(true)}
