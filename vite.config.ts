@@ -40,9 +40,14 @@ export default defineConfig(() => {
           if (!fs.existsSync(distDir)) {
             return;
           }
+          const distIndex = path.join(distDir, 'index.html');
+          const dist404 = path.join(distDir, '404.html');
+          if (fs.existsSync(distIndex)) {
+            fs.copyFileSync(distIndex, dist404);
+          }
           fs.rmSync(docsDir, {recursive: true, force: true});
           fs.mkdirSync(docsDir, {recursive: true});
-          for (const entry of ['index.html', '.nojekyll', 'assets']) {
+          for (const entry of ['index.html', '404.html', '.nojekyll', 'assets']) {
             const src = path.join(distDir, entry);
             const dest = path.join(docsDir, entry);
             if (fs.existsSync(src)) {

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Class 10 SST Atlas — Redirecting</title>
+  </head>
+  <body style="font-family:system-ui,sans-serif;background:#f8fafc;color:#0f172a;margin:0;padding:48px 16px;">
+    <div id="status" style="max-width:540px;margin:0 auto;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:24px;">
+      <h1 style="margin:0 0 8px;font-size:20px;">Class 10 SST Atlas</h1>
+      <p style="margin:0;font-size:14px;color:#475569;">Loading website...</p>
+    </div>
+    <script>
+      (function () {
+        var parts = window.location.pathname.split('/').filter(Boolean);
+        var repoBase = parts.length > 0 ? '/' + parts[0] + '/' : '/';
+        var candidates = [repoBase + 'docs/', './docs/', repoBase, '/'];
+
+        function tryNext(i) {
+          if (i >= candidates.length) {
+            var el = document.getElementById('status');
+            if (el) {
+              el.innerHTML =
+                '<h1 style="margin:0 0 8px;font-size:20px;">Class 10 SST Atlas — Setup Check</h1>' +
+                '<p style="margin:0 0 10px;font-size:14px;line-height:1.5;color:#334155;">Ensure the latest files (including the <strong>docs/</strong> folder) are uploaded, or deploy the <strong>docs</strong> folder directly on <strong>Netlify Drop</strong> (app.netlify.com/drop) or <strong>Vercel</strong>.</p>';
+            }
+            return;
+          }
+          var target = candidates[i];
+          fetch(target + 'index.html', { method: 'HEAD' })
+            .then(function (res) {
+              if (res.ok && target !== window.location.pathname) {
+                window.location.replace(target);
+              } else {
+                tryNext(i + 1);
+              }
+            })
+            .catch(function () {
+              tryNext(i + 1);
+            });
+        }
+        tryNext(0);
+      })();
+    </script>
+  </body>
+</html>
