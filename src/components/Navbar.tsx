@@ -6,12 +6,14 @@ interface NavbarProps {
   activeSection: ActiveSection;
   onNavigate: (section: ActiveSection) => void;
   onStartStudying: () => void;
+  onOpenIntro: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   activeSection,
   onNavigate,
   onStartStudying,
+  onOpenIntro,
 }) => {
   const navItems: { id: ActiveSection; label: string }[] = [
     { id: 'subjects', label: 'Subjects' },
@@ -23,7 +25,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200">
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-6">
         <button
           type="button"
           onClick={() => onNavigate('subjects')}
@@ -34,8 +36,16 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         <nav
           aria-label="Primary Navigation"
-          className="hidden md:flex items-center gap-7 text-sm font-medium"
+          className="hidden md:flex items-center gap-6 text-sm font-medium"
         >
+          <button
+            type="button"
+            onClick={onOpenIntro}
+            className="whitespace-nowrap shrink-0 py-1 border-b-2 border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 rounded-sm"
+          >
+            Welcome Intro
+          </button>
+
           {navItems.map((item) => {
             const isActive = activeSection === item.id;
             return (
@@ -71,6 +81,13 @@ export const Navbar: React.FC<NavbarProps> = ({
         aria-label="Mobile Navigation"
         className="flex md:hidden items-center justify-between gap-2 px-4 py-2 border-t border-slate-100 bg-slate-50/80 overflow-x-auto"
       >
+        <button
+          type="button"
+          onClick={onOpenIntro}
+          className="whitespace-nowrap shrink-0 text-xs font-medium px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+        >
+          Intro
+        </button>
         {navItems.map((item) => {
           const isActive = activeSection === item.id;
           return (

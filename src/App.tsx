@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navbar, ActiveSection } from './components/Navbar';
 import { HeroIntro } from './components/HeroIntro';
+import { StartingNameShowcase } from './components/StartingNameShowcase';
 import { SubjectBooksExplorer } from './components/SubjectBooksExplorer';
 import { ChapterWorkspace } from './components/ChapterWorkspace';
 import { BoardPapersArchive } from './components/BoardPapersArchive';
@@ -13,6 +14,7 @@ import { FloatingChannelBox } from './components/FloatingChannelBox';
 import { BookId, Chapter, QuestionFormat } from './types/sst';
 
 export default function App() {
+  const [showStartingIntro, setShowStartingIntro] = useState<boolean>(true);
   const [activeSection, setActiveSection] = useState<ActiveSection>('subjects');
   const [sstExpanded, setSstExpanded] = useState<boolean>(true);
   const [selectedBookId, setSelectedBookId] = useState<BookId | null>('history');
@@ -20,6 +22,7 @@ export default function App() {
   const [initialChapterTab, setInitialChapterTab] = useState<QuestionFormat>('pyq');
 
   const handleNavigate = (section: ActiveSection) => {
+    setShowStartingIntro(false);
     setActiveSection(section);
     if (section !== 'subjects') {
       setSelectedChapter(null);
@@ -27,7 +30,13 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleOpenIntro = () => {
+    setShowStartingIntro(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleStartStudying = () => {
+    setShowStartingIntro(false);
     setActiveSection('subjects');
     setSstExpanded(true);
     setSelectedChapter(null);
@@ -37,6 +46,7 @@ export default function App() {
   };
 
   const handleSelectBookShortcut = (bookId: BookId) => {
+    setShowStartingIntro(false);
     setActiveSection('subjects');
     setSstExpanded(true);
     setSelectedBookId(bookId);
@@ -47,6 +57,7 @@ export default function App() {
   };
 
   const handleOpenChapter = (chapter: Chapter, tab: QuestionFormat = 'pyq') => {
+    setShowStartingIntro(false);
     setActiveSection('subjects');
     setSelectedBookId(chapter.bookId);
     setInitialChapterTab(tab);
@@ -54,12 +65,27 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  if (showStartingIntro) {
+    return (
+      <StartingNameShowcase
+        onEnterSite={() => {
+          setShowStartingIntro(false);
+          setActiveSection('subjects');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenPapers={() => handleNavigate('papers')}
+        onOpenMaps={() => handleNavigate('maps')}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <Navbar
         activeSection={activeSection}
         onNavigate={handleNavigate}
         onStartStudying={handleStartStudying}
+        onOpenIntro={handleOpenIntro}
       />
 
       <main className="flex-1">
@@ -69,6 +95,7 @@ export default function App() {
               onExploreSST={handleStartStudying}
               onOpenBoardPapers={() => handleNavigate('papers')}
               onOpenMapSkills={() => handleNavigate('maps')}
+              onOpenIntro={handleOpenIntro}
               onQuickJumpChapter={(ch) => handleOpenChapter(ch, 'pyq')}
             />
             <SubjectBooksExplorer

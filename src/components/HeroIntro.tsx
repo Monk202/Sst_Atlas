@@ -8,6 +8,7 @@ interface HeroIntroProps {
   onExploreSST: () => void;
   onOpenBoardPapers: () => void;
   onOpenMapSkills: () => void;
+  onOpenIntro: () => void;
   onQuickJumpChapter: (chapter: Chapter) => void;
 }
 
@@ -15,6 +16,7 @@ export const HeroIntro: React.FC<HeroIntroProps> = ({
   onExploreSST,
   onOpenBoardPapers,
   onOpenMapSkills,
+  onOpenIntro,
   onQuickJumpChapter,
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
@@ -52,13 +54,22 @@ export const HeroIntro: React.FC<HeroIntroProps> = ({
 
               {/* Compact Creator & Channel Info Row */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 flex flex-col justify-center">
-                  <p className="text-xs font-medium text-slate-500">
-                    Student Creator · Kendriya Vidyalaya Sangathan
-                  </p>
-                  <p className="font-editorial text-base sm:text-lg font-semibold text-slate-900 mt-0.5">
-                    Ansul Sharma <span className="font-sans text-xs sm:text-sm font-semibold text-blue-800 ml-1.5">· KV Mandi</span>
-                  </p>
+                <div className="rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-medium text-slate-500">
+                      Student Creator · Kendriya Vidyalaya
+                    </p>
+                    <p className="font-editorial text-base sm:text-lg font-semibold text-slate-900 mt-0.5">
+                      Ansul Sharma <span className="font-sans text-xs sm:text-sm font-semibold text-blue-800 ml-1.5">· KV Mandi</span>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onOpenIntro}
+                    className="text-xs font-semibold text-blue-800 hover:text-blue-950 underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Big Intro
+                  </button>
                 </div>
 
                 <div className="rounded-xl bg-red-50/50 border border-red-200/90 px-4 py-3 flex items-start gap-2.5">
