@@ -1,0 +1,6 @@
+{
+  "name": "Class 10 SST Atlas — NCERT & CBSE Archive",
+  "description": "Class 10 NCERT & CBSE Social Science educational platform featuring all four textbooks, chapter-wise MCQs, short and long answers, case-based questions, and 2022–2026 board papers by Ansul Sharma (KV Mandi).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
