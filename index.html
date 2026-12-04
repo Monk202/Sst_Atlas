@@ -18,13 +18,34 @@
     <script type="module" src="/src/main.tsx"></script>
     <script>
       // If deployed raw from repo root (Deploy from a branch -> / (root)),
-      // redirect to the pre-built ./docs/ bundle so GitHub Pages never shows a blank page.
+      // preserve the repo subpath and redirect to ./docs/ only if docs/index.html is present.
       (function () {
         if (!document.querySelector('script[src="/src/main.tsx"]')) return;
         var host = window.location.hostname;
-        if (host.endsWith('github.io') || host.endsWith('github.com')) {
-          window.location.replace('./docs/');
-        }
+        if (!host.endsWith('github.io') && !host.endsWith('github.com')) return;
+
+        var pathname = window.location.pathname.replace(/\/index\.html$/i, '');
+        if (!pathname.endsWith('/')) pathname += '/';
+        if (pathname.endsWith('/docs/')) return;
+
+        var target = pathname + 'docs/';
+        fetch(target + 'index.html', { method: 'HEAD' })
+          .then(function (res) {
+            if (res.ok) {
+              window.location.replace(target);
+            } else {
+              var root = document.getElementById('root');
+              if (root) {
+                root.innerHTML =
+                  '<div style="max-width:540px;margin:48px auto;padding:24px;font-family:system-ui,sans-serif;background:#fff;border:1px solid #cbd5e1;border-radius:12px;color:#0f172a">' +
+                  '<h2 style="margin:0 0 8px;font-size:20px">Class 10 SST Atlas — GitHub Pages Setup</h2>' +
+                  '<p style="margin:0 0 12px;font-size:14px;line-height:1.5;color:#334155">This repository needs either the compiled <strong>docs/</strong> folder pushed to GitHub or <strong>Settings → Pages → Source: GitHub Actions</strong> enabled so the Vite React build runs.</p>' +
+                  '<p style="margin:0;font-size:13px;color:#64748b">Once <code>docs/</code> is pushed or GitHub Actions finishes building, refresh this URL.</p>' +
+                  '</div>';
+              }
+            }
+          })
+          .catch(function () {});
       })();
     </script>
   </body>
