@@ -26,6 +26,20 @@ function deterministicHash(seed: string): number {
   return Math.abs(h);
 }
 
+function ensurePeriod(text: string): string {
+  const t = text.trim();
+  if (!t) return '';
+  return /[.!?]$/.test(t) ? t : `${t}.`;
+}
+
+function lowerLead(text: string): string {
+  const t = text.trim();
+  if (!t) return '';
+  // Preserve acronyms/proper names starting with two uppercase letters
+  if (/^[A-Z]{2,}/.test(t)) return t;
+  return t.charAt(0).toLowerCase() + t.slice(1);
+}
+
 function pickFourOptions(
   correct: string,
   pool: string[],
@@ -35,7 +49,6 @@ function pickFourOptions(
     new Set(pool.filter((item) => item !== correct && item.trim().length > 0))
   );
 
-  // Pad deterministically if pool is small (never happens with 16+ facts, but safe)
   while (uniqueDistractors.length < 3) {
     uniqueDistractors.push(`None of the above (${uniqueDistractors.length + 1})`);
   }
@@ -64,21 +77,37 @@ function pickFourOptions(
   };
 }
 
+export interface ChapterTargets {
+  mcq?: number;
+  short?: number;
+  long?: number;
+  case?: number;
+}
+
 export function expandChapterWithFacts(
   base: Chapter,
   facts: ChapterFact[],
-  targetPerType = 44
+  targetConfig: number | ChapterTargets = 44
 ): Chapter {
+  const targetMcq =
+    typeof targetConfig === 'number' ? targetConfig : (targetConfig.mcq ?? 44);
+  const targetShort =
+    typeof targetConfig === 'number' ? 40 : (targetConfig.short ?? 40);
+  const targetLong =
+    typeof targetConfig === 'number' ? 40 : (targetConfig.long ?? 40);
+  const targetCase =
+    typeof targetConfig === 'number' ? 40 : (targetConfig.case ?? 40);
+
   const conceptPool = facts.map((f) => f.concept);
   const keyFactPool = facts.map((f) => f.keyFact);
   const detailPool = facts.map((f) => f.detail);
 
-  // 1. Expand MCQs to 44+ unique questions
+  // 1. Expand MCQs to targetMcq clean, direct questions
   const mcqs: McqQuestion[] = [...base.mcqs];
   let mcqCounter = 0;
 
-  // Pattern A: Concept -> KeyFact identification
-  for (let i = 0; i < facts.length && mcqs.length < targetPerType; i++) {
+  // Pattern A: Direct identification of term/concept from key fact
+  for (let i = 0; i < facts.length && mcqs.length < targetMcq; i++) {
     const f = facts[i];
     const { options, correctIndex } = pickFourOptions(
       f.concept,
@@ -88,17 +117,17 @@ export function expandChapterWithFacts(
     const yr = f.yearTag ?? YEARS[(i + base.chapterNumber) % YEARS.length];
     mcqs.push({
       id: `${base.id}-gen-mcq-${++mcqCounter}`,
-      question: `In the context of "${base.title}", which concept or term is directly associated with: "${f.keyFact}"?`,
+      question: `Which term or event matches this description: "${f.keyFact}"?`,
       options,
       correctIndex,
-      explanation: `${f.concept}: ${f.detail} (${f.significance})`,
+      explanation: `${f.concept}: ${ensurePeriod(f.detail)}`,
       year: i % 2 === 0 ? yr : undefined,
       setCode: i % 2 === 0 ? `CBSE ${yr} Practice Bank` : undefined,
     });
   }
 
-  // Pattern B: KeyFact identification from Concept
-  for (let i = 0; i < facts.length && mcqs.length < targetPerType; i++) {
+  // Pattern B: Direct statement check for a concept
+  for (let i = 0; i < facts.length && mcqs.length < targetMcq; i++) {
     const f = facts[i];
     const { options, correctIndex } = pickFourOptions(
       f.keyFact,
@@ -107,15 +136,15 @@ export function expandChapterWithFacts(
     );
     mcqs.push({
       id: `${base.id}-gen-mcq-${++mcqCounter}`,
-      question: `Which statement accurately describes "${f.concept}" in NCERT Chapter ${base.chapterNumber} (${base.title})?`,
+      question: `Which statement is correct about ${f.concept}?`,
       options,
       correctIndex,
-      explanation: `${f.detail} Significance: ${f.significance}`,
+      explanation: `${ensurePeriod(f.detail)} ${ensurePeriod(f.significance)}`,
     });
   }
 
-  // Pattern C: Significance / Assertion-Reason style MCQs
-  for (let i = 0; i < facts.length && mcqs.length < targetPerType; i++) {
+  // Pattern C: Clean Assertion-Reason MCQs
+  for (let i = 0; i < facts.length && mcqs.length < targetMcq; i++) {
     const f = facts[i];
     const nextF = facts[(i + 1) % facts.length];
     const isMatch = i % 3 !== 2;
@@ -129,20 +158,20 @@ export function expandChapterWithFacts(
       id: `${base.id}-gen-mcq-${++mcqCounter}`,
       isAssertionReason: true,
       question: isMatch
-        ? `Assertion (A): ${f.concept} played a decisive role in ${base.title}. Reason (R): ${f.significance}`
-        : `Assertion (A): ${f.concept} is an important part of ${f.category}. Reason (R): ${nextF.keyFact} solely defines ${f.concept}.`,
+        ? `Assertion (A): ${f.concept} is a key part of ${f.category}. Reason (R): ${ensurePeriod(f.significance)}`
+        : `Assertion (A): ${f.concept} is an important topic in ${f.category}. Reason (R): ${nextF.keyFact} is the definition of ${f.concept}.`,
       options: arOptions,
       correctIndex: isMatch ? 0 : 2,
       explanation: isMatch
-        ? `Both Assertion and Reason are accurate. ${f.detail}`
-        : `Assertion (A) is true regarding ${f.concept}, whereas Reason (R) describes "${nextF.concept}" rather than "${f.concept}".`,
+        ? `Both A and R are true. ${ensurePeriod(f.detail)}`
+        : `A is true, but R is false because "${nextF.keyFact}" describes ${nextF.concept}, not ${f.concept}.`,
       year: YEARS[(i + 2) % YEARS.length],
       setCode: `CBSE ${YEARS[(i + 2) % YEARS.length]} Competency`,
     });
   }
 
-  // Pattern D: Detail -> Category/Concept match if still under target
-  for (let i = 0; i < facts.length && mcqs.length < targetPerType; i++) {
+  // Pattern D: Direct explanation match
+  for (let i = 0; i < facts.length && mcqs.length < targetMcq; i++) {
     const f = facts[i];
     const { options, correctIndex } = pickFourOptions(
       f.detail,
@@ -151,18 +180,18 @@ export function expandChapterWithFacts(
     );
     mcqs.push({
       id: `${base.id}-gen-mcq-${++mcqCounter}`,
-      question: `Identify the NCERT explanation corresponding to "${f.concept}" (${f.category}):`,
+      question: `Which point correctly explains ${f.concept}?`,
       options,
       correctIndex,
-      explanation: `${f.concept}: ${f.keyFact}. ${f.significance}`,
+      explanation: `${f.concept}: ${ensurePeriod(f.keyFact)}`,
     });
   }
 
-  // 2. Expand Short Answers (2M / 3M) to 40+ questions
+  // 2. Expand Short Answers (2M / 3M) with simple point-wise answers
   const shortAnswers: SubjectiveQuestion[] = [...base.shortAnswers];
   let saCounter = 0;
 
-  for (let i = 0; i < facts.length && shortAnswers.length < 40; i++) {
+  for (let i = 0; i < facts.length && shortAnswers.length < targetShort; i++) {
     const f = facts[i];
     const yr = f.yearTag ?? YEARS[(i + 1) % YEARS.length];
     shortAnswers.push({
@@ -171,47 +200,50 @@ export function expandChapterWithFacts(
       year: i % 2 === 0 ? yr : undefined,
       setCode: i % 2 === 0 ? `CBSE ${yr} Chapter Bank` : undefined,
       topicTag: f.category,
-      question: `Explain the meaning and importance of "${f.concept}" in the context of ${base.title}.`,
+      question: `What is ${f.concept}? Write its key points and importance.`,
       answerPoints: [
-        `Definition / Core Idea: ${f.keyFact}.`,
-        `Key Detail: ${f.detail}`,
-        `NCERT Significance: ${f.significance}`,
+        `Meaning: ${ensurePeriod(f.keyFact)}`,
+        `Key Fact: ${ensurePeriod(f.detail)}`,
+        `Importance: ${ensurePeriod(f.significance)}`,
       ],
     });
   }
 
-  for (let i = 0; i < facts.length && shortAnswers.length < 40; i++) {
+  for (let i = 0; i < facts.length && shortAnswers.length < targetShort; i++) {
     const f1 = facts[i];
     const f2 = facts[(i + 3) % facts.length];
     shortAnswers.push({
       id: `${base.id}-gen-sa-${++saCounter}`,
       marks: 3,
       topicTag: `${f1.category} & ${f2.category}`,
-      question: `How is "${f1.concept}" distinct from "${f2.concept}"? State two key points and one significance.`,
+      question: `Write three points showing the difference between ${f1.concept} and ${f2.concept}.`,
       answerPoints: [
-        `${f1.concept}: ${f1.keyFact}. ${f1.detail}`,
-        `${f2.concept}: ${f2.keyFact}. ${f2.detail}`,
-        `Both remain crucial themes in "${base.title}" because ${f1.significance.toLowerCase()}`,
+        `${f1.concept}: ${ensurePeriod(f1.keyFact)}`,
+        `${f2.concept}: ${ensurePeriod(f2.keyFact)}`,
+        `Main Difference: ${f1.concept} deals with ${f1.category.toLowerCase()}, while ${f2.concept} relates to ${f2.category.toLowerCase()}.`,
       ],
     });
   }
 
-  for (let i = 0; i < facts.length && shortAnswers.length < 40; i++) {
+  for (let i = 0; i < facts.length && shortAnswers.length < targetShort; i++) {
     const f = facts[i];
     shortAnswers.push({
       id: `${base.id}-gen-sa-${++saCounter}`,
       marks: 2,
       topicTag: f.category,
-      question: `Write a short note on "${f.concept}" with reference to ${base.ncertUnit}.`,
-      answerPoints: [f.detail, f.significance],
+      question: `Write a short note on ${f.concept}.`,
+      answerPoints: [
+        `Main Idea: ${ensurePeriod(f.keyFact)}`,
+        `Impact: ${ensurePeriod(f.significance)}`,
+      ],
     });
   }
 
-  // 3. Expand Long Answers (5M) to 40+ questions
+  // 3. Expand Long Answers (5M) with clear 5-point answers in simple English
   const longAnswers: SubjectiveQuestion[] = [...base.longAnswers];
   let laCounter = 0;
 
-  for (let i = 0; i < facts.length && longAnswers.length < 40; i++) {
+  for (let i = 0; i < facts.length && longAnswers.length < targetLong; i++) {
     const f1 = facts[i];
     const f2 = facts[(i + 1) % facts.length];
     const f3 = facts[(i + 2) % facts.length];
@@ -223,146 +255,146 @@ export function expandChapterWithFacts(
       year: i % 3 === 0 ? yr : undefined,
       setCode: i % 3 === 0 ? `CBSE ${yr} Analytical` : undefined,
       topicTag: f1.category,
-      question: `Analyse the role of "${f1.concept}" and related developments (${f2.concept}, ${f3.concept}) in shaping "${base.title}".`,
+      question: `Explain ${f1.concept} and how it connects with ${f2.concept} and ${f3.concept}.`,
       answerPoints: [
-        `Core Concept (${f1.concept}): ${f1.keyFact}.`,
-        `Detailed Context: ${f1.detail}`,
-        `Impact & Significance: ${f1.significance}`,
-        `Related Factor (${f2.concept}): ${f2.detail} — ${f2.significance}`,
-        `Broader Connection (${f3.concept}): ${f3.detail}`,
+        `Meaning (${f1.concept}): ${ensurePeriod(f1.keyFact)}`,
+        `Main Detail: ${ensurePeriod(f1.detail)}`,
+        `Effect: ${ensurePeriod(f1.significance)}`,
+        `Link with ${f2.concept}: ${ensurePeriod(f2.keyFact)}`,
+        `Link with ${f3.concept}: ${ensurePeriod(f3.keyFact)}`,
       ],
     });
   }
 
-  for (let i = 0; i < facts.length && longAnswers.length < 40; i++) {
+  for (let i = 0; i < facts.length && longAnswers.length < targetLong; i++) {
     const f1 = facts[i];
     const f2 = facts[(i + 4) % facts.length];
     const f3 = facts[(i + 7) % facts.length];
     longAnswers.push({
       id: `${base.id}-gen-la-${++laCounter}`,
       marks: 5,
-      topicTag: `${f1.category} Review`,
-      question: `"${f1.keyFact}" — Evaluate this statement in five points using examples from ${base.title}.`,
+      topicTag: f1.category,
+      question: `"${f1.keyFact}." Explain this statement in five simple points.`,
       answerPoints: [
-        `Background: ${f1.detail}`,
-        `Primary Outcome: ${f1.significance}`,
-        `Supporting Evidence (${f2.concept}): ${f2.keyFact} — ${f2.detail}`,
-        `Comparative Dimension (${f3.concept}): ${f3.keyFact} — ${f3.detail}`,
-        `Conclusion: Together, these processes shaped the core NCERT learning outcomes of Chapter ${base.chapterNumber}.`,
+        `Topic Overview: ${f1.concept} is an important part of ${f1.category}.`,
+        `Key Fact: ${ensurePeriod(f1.detail)}`,
+        `Result: ${ensurePeriod(f1.significance)}`,
+        `Supporting Example (${f2.concept}): ${ensurePeriod(f2.keyFact)}`,
+        `Additional Point (${f3.concept}): ${ensurePeriod(f3.keyFact)}`,
       ],
     });
   }
 
-  for (let i = 0; i < facts.length && longAnswers.length < 40; i++) {
+  for (let i = 0; i < facts.length && longAnswers.length < targetLong; i++) {
     const f = facts[i];
     const fNext = facts[(i + 5) % facts.length];
     longAnswers.push({
       id: `${base.id}-gen-la-${++laCounter}`,
       marks: 5,
       topicTag: f.category,
-      question: `Examine the causes, key features, and long-term outcomes of "${f.concept}" in ${base.title}.`,
+      question: `Describe the main features and importance of ${f.concept}.`,
       answerPoints: [
-        `Introduction: ${f.concept} is a central topic in ${base.title} (${f.category}).`,
-        `Key Principle: ${f.keyFact}.`,
-        `Elaboration: ${f.detail}`,
-        `Historical / Contemporary Relevance: ${f.significance}`,
-        `Interlinked Theme (${fNext.concept}): ${fNext.detail}`,
+        `Introduction: ${f.concept} comes under ${f.category}.`,
+        `Core Point: ${ensurePeriod(f.keyFact)}`,
+        `Explanation: ${ensurePeriod(f.detail)}`,
+        `Importance: ${ensurePeriod(f.significance)}`,
+        `Related Development (${fNext.concept}): ${ensurePeriod(fNext.detail)}`,
       ],
     });
   }
 
-  // 4. Expand Case-Based Questions (4M) to 40 questions
+  // 4. Expand Case-Based Questions (4M) with clear passages and crisp answers
   const caseBased: CaseBasedQuestion[] = [...base.caseBased];
   let cbCounter = 0;
 
-  for (let i = 0; i < facts.length && caseBased.length < 40; i++) {
+  for (let i = 0; i < facts.length && caseBased.length < targetCase; i++) {
     const f1 = facts[i];
     const f2 = facts[(i + 2) % facts.length];
     const yr = YEARS[(i + 1) % YEARS.length];
     caseBased.push({
       id: `${base.id}-gen-cb-${++cbCounter}`,
-      title: `Source Study: ${f1.concept} & ${f2.concept}`,
+      title: `Case Study: ${f1.concept} & ${f2.concept}`,
       year: i % 3 === 0 ? yr : undefined,
       setCode: i % 3 === 0 ? `CBSE ${yr} Case Bank` : undefined,
-      passage: `In studying "${base.title}", ${f1.concept} stands out because ${f1.keyFact.toLowerCase()}. ${f1.detail} Alongside this, ${f2.concept} highlights how ${f2.keyFact.toLowerCase()}. Understanding both developments clarifies why ${f1.significance.toLowerCase()}`,
+      passage: `${f1.concept} refers to ${lowerLead(ensurePeriod(f1.keyFact))} ${ensurePeriod(f1.detail)} Alongside this, ${f2.concept} explains ${lowerLead(ensurePeriod(f2.keyFact))} Together, both show why ${lowerLead(ensurePeriod(f1.significance))}`,
       subQuestions: [
         {
           label: '(a)',
-          question: `What is the central idea behind "${f1.concept}" as stated in the passage?`,
+          question: `What is ${f1.concept} according to the passage?`,
           marks: 1,
-          answer: f1.keyFact,
+          answer: ensurePeriod(f1.keyFact),
         },
         {
           label: '(b)',
-          question: `Identify the related theme mentioned alongside ${f1.concept} and its focus.`,
+          question: `What does ${f2.concept} highlight?`,
           marks: 1,
-          answer: `${f2.concept}: ${f2.keyFact}.`,
+          answer: ensurePeriod(f2.keyFact),
         },
         {
           label: '(c)',
-          question: `Explain the significance of ${f1.concept} and ${f2.concept} for NCERT Class 10 SST.`,
+          question: `Give two points on the importance of ${f1.concept} and ${f2.concept}.`,
           marks: 2,
-          answer: `${f1.significance} Additionally, ${f2.significance}`,
+          answer: `${f1.concept}: ${ensurePeriod(f1.significance)}; ${f2.concept}: ${ensurePeriod(f2.significance)}`,
         },
       ],
     });
   }
 
-  for (let i = 0; i < facts.length && caseBased.length < 40; i++) {
+  for (let i = 0; i < facts.length && caseBased.length < targetCase; i++) {
     const f1 = facts[i];
     const f2 = facts[(i + 6) % facts.length];
     caseBased.push({
       id: `${base.id}-gen-cb-${++cbCounter}`,
-      title: `Applied Extract: ${f1.category} — ${f1.concept}`,
-      passage: `Students examining "${f1.category}" in ${base.title} observe that ${f1.detail} Furthermore, ${f2.detail} Policy makers and historians note that ${f1.significance} Meanwhile, ${f2.significance}`,
+      title: `Source Extract: ${f1.concept}`,
+      passage: `Under ${f1.category}, ${ensurePeriod(f1.detail)} Similarly, under ${f2.category}, ${ensurePeriod(f2.detail)} As a result, ${lowerLead(ensurePeriod(f1.significance))} Meanwhile, ${lowerLead(ensurePeriod(f2.significance))}`,
       subQuestions: [
         {
           label: '(a)',
-          question: `Which NCERT category does "${f1.concept}" belong to in this extract?`,
+          question: `Which topic group does ${f1.concept} belong to?`,
           marks: 1,
           answer: f1.category,
         },
         {
           label: '(b)',
-          question: `State one factual detail about "${f2.concept}" from the extract.`,
+          question: `Write one main fact about ${f2.concept}.`,
           marks: 1,
-          answer: f2.keyFact,
+          answer: ensurePeriod(f2.keyFact),
         },
         {
           label: '(c)',
-          question: `Summarise how "${f1.concept}" and "${f2.concept}" connect within ${base.title}.`,
+          question: `Write two key points from this passage about ${f1.concept} and ${f2.concept}.`,
           marks: 2,
-          answer: `${f1.keyFact}, while ${f2.keyFact.toLowerCase()} Both illustrate key patterns tested in CBSE competency assessments.`,
+          answer: `${f1.concept}: ${ensurePeriod(f1.keyFact)}; ${f2.concept}: ${ensurePeriod(f2.keyFact)}`,
         },
       ],
     });
   }
 
-  for (let i = 0; i < facts.length && caseBased.length < 40; i++) {
+  for (let i = 0; i < facts.length && caseBased.length < targetCase; i++) {
     const f1 = facts[i];
     const f2 = facts[(i + 9) % facts.length];
     caseBased.push({
       id: `${base.id}-gen-cb-${++cbCounter}`,
-      title: `Competency Vignette: ${f1.concept}`,
-      passage: `Within Class 10 NCERT unit "${base.ncertUnit}", "${f1.concept}" remains a recurring board examination focus. Specifically, ${f1.detail} Experts also connect this with "${f2.concept}", noting that ${f2.detail}`,
+      title: `Reading Source: ${f1.concept}`,
+      passage: `${f1.concept} is an important topic in ${base.title}. ${ensurePeriod(f1.detail)} It is closely linked to ${f2.concept}, where ${lowerLead(ensurePeriod(f2.detail))}`,
       subQuestions: [
         {
           label: '(a)',
-          question: `Define "${f1.concept}" in one concise sentence.`,
+          question: `Define ${f1.concept} in one simple sentence.`,
           marks: 1,
-          answer: f1.keyFact,
+          answer: ensurePeriod(f1.keyFact),
         },
         {
           label: '(b)',
-          question: `Why is "${f1.concept}" considered significant in ${base.title}?`,
+          question: `Why is ${f1.concept} important?`,
           marks: 1,
-          answer: f1.significance,
+          answer: ensurePeriod(f1.significance),
         },
         {
           label: '(c)',
-          question: `Explain two key points about "${f2.concept}" described in the vignette.`,
+          question: `State two points about ${f2.concept} from the source.`,
           marks: 2,
-          answer: `${f2.keyFact}. ${f2.significance}`,
+          answer: `Meaning: ${ensurePeriod(f2.keyFact)}; Importance: ${ensurePeriod(f2.significance)}`,
         },
       ],
     });

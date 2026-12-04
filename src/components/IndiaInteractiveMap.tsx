@@ -283,14 +283,14 @@ export const IndiaInteractiveMap: React.FC<IndiaInteractiveMapProps> = ({
   const tropicY = project(75, 23.5)[1];
 
   return (
-    <div className="relative rounded-xl border border-slate-200 bg-[#EEF5FC] overflow-hidden select-none">
+    <div className="relative rounded-xl border border-slate-200 dark:border-slate-800 bg-[#EEF5FC] dark:bg-slate-900 overflow-hidden select-none">
       {/* Top Map Controls */}
-      <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5 bg-white/95 backdrop-blur-xs border border-slate-200 rounded-lg p-1 shadow-xs">
+      <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5 bg-white/95 dark:bg-slate-800/95 backdrop-blur-xs border border-slate-200 dark:border-slate-700 rounded-lg p-1 shadow-xs">
         <button
           type="button"
           onClick={handleZoomIn}
           aria-label="Zoom in map"
-          className="p-1.5 rounded-md text-slate-700 hover:bg-slate-100 cursor-pointer"
+          className="p-1.5 rounded-md text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
         </button>
@@ -298,7 +298,7 @@ export const IndiaInteractiveMap: React.FC<IndiaInteractiveMapProps> = ({
           type="button"
           onClick={handleZoomOut}
           aria-label="Zoom out map"
-          className="p-1.5 rounded-md text-slate-700 hover:bg-slate-100 cursor-pointer"
+          className="p-1.5 rounded-md text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
         >
           <Minus className="w-4 h-4" aria-hidden="true" />
         </button>
@@ -306,15 +306,15 @@ export const IndiaInteractiveMap: React.FC<IndiaInteractiveMapProps> = ({
           type="button"
           onClick={handleReset}
           aria-label="Reset map view"
-          className="p-1.5 rounded-md text-slate-700 hover:bg-slate-100 cursor-pointer"
+          className="p-1.5 rounded-md text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
         >
           <RotateCcw className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
 
       {/* Compass & Scale Label */}
-      <div className="absolute top-3 left-3 z-20 bg-white/90 backdrop-blur-xs border border-slate-200 rounded-lg px-3 py-1.5 text-[11px] font-medium text-slate-700 flex items-center gap-2">
-        <LocateFixed className="w-3.5 h-3.5 text-blue-800 shrink-0" aria-hidden="true" />
+      <div className="absolute top-3 left-3 z-20 bg-white/90 dark:bg-slate-800/90 backdrop-blur-xs border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5 text-[11px] font-medium text-slate-700 dark:text-slate-200 flex items-center gap-2">
+        <LocateFixed className="w-3.5 h-3.5 text-blue-800 dark:text-blue-400 shrink-0" aria-hidden="true" />
         <span>Outline Political Map of India · {locations.length} Pins</span>
       </div>
 
@@ -341,11 +341,11 @@ export const IndiaInteractiveMap: React.FC<IndiaInteractiveMapProps> = ({
                   y1={25}
                   x2={x}
                   y2={675}
-                  stroke="#CBD5E1"
+                  className="stroke-slate-300 dark:stroke-slate-700"
                   strokeWidth={0.6}
                   strokeDasharray="3 3"
                 />
-                <text x={x + 2} y={688} fontSize="9" fill="#64748B" fontFamily="monospace">
+                <text x={x + 2} y={688} fontSize="9" className="fill-slate-500 dark:fill-slate-400" fontFamily="monospace">
                   {lon}°E
                 </text>
               </g>
@@ -361,11 +361,11 @@ export const IndiaInteractiveMap: React.FC<IndiaInteractiveMapProps> = ({
                   y1={y}
                   x2={615}
                   y2={y}
-                  stroke="#CBD5E1"
+                  className="stroke-slate-300 dark:stroke-slate-700"
                   strokeWidth={0.6}
                   strokeDasharray="3 3"
                 />
-                <text x={8} y={y - 3} fontSize="9" fill="#64748B" fontFamily="monospace">
+                <text x={8} y={y - 3} fontSize="9" className="fill-slate-500 dark:fill-slate-400" fontFamily="monospace">
                   {lat}°N
                 </text>
               </g>
@@ -378,27 +378,25 @@ export const IndiaInteractiveMap: React.FC<IndiaInteractiveMapProps> = ({
             y1={tropicY}
             x2={615}
             y2={tropicY}
-            stroke="#94A3B8"
+            className="stroke-slate-400 dark:stroke-slate-600"
             strokeWidth={0.9}
             strokeDasharray="6 4"
           />
-          <text x={45} y={tropicY - 4} fontSize="8.5" fill="#475569" fontStyle="italic">
+          <text x={45} y={tropicY - 4} fontSize="8.5" className="fill-slate-600 dark:fill-slate-400" fontStyle="italic">
             Tropic of Cancer (23°30′N)
           </text>
 
           {/* Sri Lanka Context */}
           <polygon
             points={toPolylinePoints(SRI_LANKA_COORDS)}
-            fill="#E2E8F0"
-            stroke="#94A3B8"
+            className="fill-slate-200 dark:fill-slate-800 stroke-slate-400 dark:stroke-slate-600"
             strokeWidth={1}
           />
 
           {/* India Mainland */}
           <polygon
             points={toPolylinePoints(INDIA_OUTLINE_COORDS)}
-            fill="#FFFFFF"
-            stroke="#334155"
+            className="fill-white dark:fill-slate-800 stroke-slate-700 dark:stroke-slate-400"
             strokeWidth={1.6}
             strokeLinejoin="round"
           />
@@ -485,7 +483,7 @@ export const IndiaInteractiveMap: React.FC<IndiaInteractiveMapProps> = ({
           ))}
 
           {/* Andaman & Nicobar Islands */}
-          <g fill="#FFFFFF" stroke="#475569" strokeWidth={1}>
+          <g className="fill-white dark:fill-slate-800 stroke-slate-600 dark:stroke-slate-400" strokeWidth={1}>
             {[
               [92.9, 13.2, 3],
               [92.8, 12.2, 3.2],
@@ -499,7 +497,7 @@ export const IndiaInteractiveMap: React.FC<IndiaInteractiveMapProps> = ({
           </g>
 
           {/* Lakshadweep Islands */}
-          <g fill="#FFFFFF" stroke="#475569" strokeWidth={0.9}>
+          <g className="fill-white dark:fill-slate-800 stroke-slate-600 dark:stroke-slate-400" strokeWidth={0.9}>
             {[
               [72.6, 11.1],
               [72.9, 10.6],
@@ -627,11 +625,9 @@ export const IndiaInteractiveMap: React.FC<IndiaInteractiveMapProps> = ({
                     y={cy + 3}
                     fontSize={9.5 / Math.sqrt(zoom)}
                     fontWeight={isSelected ? '700' : '600'}
-                    fill="#0F172A"
-                    className="pointer-events-none"
+                    className="pointer-events-none fill-slate-900 dark:fill-slate-100 stroke-white dark:stroke-slate-900"
                     style={{
                       paintOrder: 'stroke',
-                      stroke: '#FFFFFF',
                       strokeWidth: `${2.5 / Math.sqrt(zoom)}px`,
                       strokeLinejoin: 'round',
                     }}
@@ -646,7 +642,7 @@ export const IndiaInteractiveMap: React.FC<IndiaInteractiveMapProps> = ({
       </svg>
 
       {/* Bottom Legend Bar */}
-      <div className="px-4 py-2.5 bg-white border-t border-slate-200 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-700">
+      <div className="px-4 py-2.5 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-700 dark:text-slate-300">
         <span className="inline-flex items-center gap-1.5 font-medium">
           <span className="w-2.5 h-2.5 rotate-45 bg-amber-600 inline-block" />
           History (Diamond)

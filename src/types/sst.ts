@@ -1,4 +1,13 @@
-export type BookId = 'history' | 'geography' | 'polsci' | 'economics';
+export type SubjectGroup = 'sst' | 'science';
+
+export type BookId =
+  | 'history'
+  | 'geography'
+  | 'polsci'
+  | 'economics'
+  | 'chemistry'
+  | 'biology'
+  | 'physics';
 
 export type BoardYear = 2022 | 2023 | 2024 | 2025 | 2026;
 
@@ -57,6 +66,7 @@ export interface Chapter {
 
 export interface BookInfo {
   id: BookId;
+  subjectGroup?: SubjectGroup;
   subjectName: string;
   shortName: string;
   ncertBookTitle: string;

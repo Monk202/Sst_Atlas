@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navbar, ActiveSection } from './components/Navbar';
 import { HeroIntro } from './components/HeroIntro';
 import { StartingNameShowcase } from './components/StartingNameShowcase';
@@ -11,15 +11,43 @@ import { AboutSection } from './components/AboutSection';
 import { Footer } from './components/Footer';
 import { FloatingCreatorBadge } from './components/FloatingCreatorBadge';
 import { FloatingChannelBox } from './components/FloatingChannelBox';
-import { BookId, Chapter, QuestionFormat } from './types/sst';
+import { BookId, Chapter, QuestionFormat, SubjectGroup } from './types/sst';
+
+const isScienceBook = (bookId: BookId): boolean =>
+  bookId === 'chemistry' || bookId === 'biology' || bookId === 'physics';
 
 export default function App() {
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    if (typeof window === 'undefined') return 'light';
+    try {
+      const saved = window.localStorage.getItem('sst-atlas-theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return 'light';
+  });
+
   const [showStartingIntro, setShowStartingIntro] = useState<boolean>(true);
   const [activeSection, setActiveSection] = useState<ActiveSection>('subjects');
-  const [sstExpanded, setSstExpanded] = useState<boolean>(true);
+  const [selectedSubjectGroup, setSelectedSubjectGroup] = useState<SubjectGroup>('sst');
   const [selectedBookId, setSelectedBookId] = useState<BookId | null>('history');
   const [selectedChapter, setSelectedChapter] = useState<Chapter | null>(null);
   const [initialChapterTab, setInitialChapterTab] = useState<QuestionFormat>('pyq');
+
+  useEffect(() => {
+    const rootEl = document.documentElement;
+    rootEl.classList.toggle('dark', theme === 'dark');
+    try {
+      window.localStorage.setItem('sst-atlas-theme', theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   const handleNavigate = (section: ActiveSection) => {
     setShowStartingIntro(false);
@@ -35,10 +63,11 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleStartStudying = () => {
+  const handleExploreGroup = (group: SubjectGroup) => {
     setShowStartingIntro(false);
     setActiveSection('subjects');
-    setSstExpanded(true);
+    setSelectedSubjectGroup(group);
+    setSelectedBookId(group === 'science' ? 'chemistry' : 'history');
     setSelectedChapter(null);
     setTimeout(() => {
       document.getElementById('subjects-section')?.scrollIntoView({ behavior: 'smooth' });
@@ -48,7 +77,7 @@ export default function App() {
   const handleSelectBookShortcut = (bookId: BookId) => {
     setShowStartingIntro(false);
     setActiveSection('subjects');
-    setSstExpanded(true);
+    setSelectedSubjectGroup(isScienceBook(bookId) ? 'science' : 'sst');
     setSelectedBookId(bookId);
     setSelectedChapter(null);
     setTimeout(() => {
@@ -59,6 +88,7 @@ export default function App() {
   const handleOpenChapter = (chapter: Chapter, tab: QuestionFormat = 'pyq') => {
     setShowStartingIntro(false);
     setActiveSection('subjects');
+    setSelectedSubjectGroup(isScienceBook(chapter.bookId) ? 'science' : 'sst');
     setSelectedBookId(chapter.bookId);
     setInitialChapterTab(tab);
     setSelectedChapter(chapter);
@@ -80,27 +110,34 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
       <Navbar
         activeSection={activeSection}
         onNavigate={handleNavigate}
-        onStartStudying={handleStartStudying}
+        onStartStudying={() => handleExploreGroup('sst')}
         onOpenIntro={handleOpenIntro}
+        theme={theme}
+        onToggleTheme={toggleTheme}
       />
 
       <main className="flex-1">
         {activeSection === 'subjects' && !selectedChapter && (
           <>
             <HeroIntro
-              onExploreSST={handleStartStudying}
+              onExploreSST={() => handleExploreGroup('sst')}
+              onExploreScience={() => handleExploreGroup('science')}
               onOpenBoardPapers={() => handleNavigate('papers')}
               onOpenMapSkills={() => handleNavigate('maps')}
               onOpenIntro={handleOpenIntro}
               onQuickJumpChapter={(ch) => handleOpenChapter(ch, 'pyq')}
             />
             <SubjectBooksExplorer
-              sstExpanded={sstExpanded}
-              onToggleSst={() => setSstExpanded((prev) => !prev)}
+              selectedSubjectGroup={selectedSubjectGroup}
+              onSelectSubjectGroup={(group) => {
+                setSelectedSubjectGroup(group);
+                setSelectedBookId(group === 'science' ? 'chemistry' : 'history');
+                setSelectedChapter(null);
+              }}
               selectedBookId={selectedBookId}
               onSelectBook={(bookId) => {
                 setSelectedBookId(bookId);
@@ -130,7 +167,7 @@ export default function App() {
         {activeSection === 'maps' && <MapSkillsStudio />}
 
         {activeSection === 'about' && (
-          <AboutSection onStartStudying={handleStartStudying} />
+          <AboutSection onStartStudying={() => handleExploreGroup('sst')} />
         )}
       </main>
 

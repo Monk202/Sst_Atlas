@@ -202,8 +202,8 @@ export const StartingNameShowcase: React.FC<StartingNameShowcaseProps> = ({
 
       {/* Bottom Summary Strip */}
       <footer className="relative z-10 max-w-[1200px] w-full mx-auto pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
-        <span>History · Geography · Political Science · Economics (22 Chapters)</span>
-        <span className="font-mono tabular-nums">3,600+ Questions · Board Papers 2022–2026</span>
+        <span>SST (22 Chapters) &amp; Science (13 Chapters) · Class 10 NCERT</span>
+        <span className="font-mono tabular-nums">4,200+ Point-Wise Questions · Board Papers 2022–2026</span>
       </footer>
     </section>
   );
