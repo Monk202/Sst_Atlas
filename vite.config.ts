@@ -28,6 +28,29 @@ export default defineConfig(() => {
           }
         },
       },
+      {
+        name: 'sync-gh-pages-docs',
+        apply: 'build',
+        closeBundle(error?: Error): void {
+          if (error) {
+            return;
+          }
+          const distDir = path.resolve(__dirname, 'dist');
+          const docsDir = path.resolve(__dirname, 'docs');
+          if (!fs.existsSync(distDir)) {
+            return;
+          }
+          fs.rmSync(docsDir, {recursive: true, force: true});
+          fs.mkdirSync(docsDir, {recursive: true});
+          for (const entry of ['index.html', '.nojekyll', 'assets']) {
+            const src = path.join(distDir, entry);
+            const dest = path.join(docsDir, entry);
+            if (fs.existsSync(src)) {
+              fs.cpSync(src, dest, {recursive: true, force: true});
+            }
+          }
+        },
+      },
     ],
     resolve: {
       alias: {

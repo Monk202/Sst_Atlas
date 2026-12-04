@@ -16,6 +16,17 @@
   <body class="bg-slate-50 text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-950">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // If deployed raw from repo root (Deploy from a branch -> / (root)),
+      // redirect to the pre-built ./docs/ bundle so GitHub Pages never shows a blank page.
+      (function () {
+        if (!document.querySelector('script[src="/src/main.tsx"]')) return;
+        var host = window.location.hostname;
+        if (host.endsWith('github.io') || host.endsWith('github.com')) {
+          window.location.replace('./docs/');
+        }
+      })();
+    </script>
   </body>
 </html>
 
